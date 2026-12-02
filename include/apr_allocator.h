@@ -93,10 +93,29 @@ APR_DECLARE(void) apr_allocator_destroy(apr_allocator_t *allocator)
                   __attribute__((nonnull(1)));
 
 /**
- * Allocate a block of mem from the allocator
+ * Allocate a block of mem from the allocator: a node, whose bytes from
+ * first_avail to endp the caller may use until it gives the node back with
+ * apr_allocator_free().
  * @param allocator The allocator to allocate from
  * @param size The size of the mem to allocate (excluding the
  *        memnode structure)
+ * @return The node. NULL only if the memory cannot be allocated
+ * @pre allocator has been created, and is not destroyed before the call
+ *      returns.
+ * @pre If allocator has no mutex, then during the call no other thread uses
+ *      it, or a pool that has it, or creates a pool with it.
+ * @post If the result is not NULL, it is a node held by the caller (see
+ *       apr_memnode_t). Its next is NULL, its first_avail is
+ *       APR_MEMNODE_T_SIZE bytes from its start and a multiple of 8, and its
+ *       endp is at least size bytes after first_avail. What its ref and
+ *       free_index hold is unspecified.
+ * @post If the result is not NULL, the caller may read and write the bytes
+ *       from that first_avail to endp until it gives the node back. What
+ *       they hold at first is unspecified.
+ * @post Nothing else the caller may use is changed, other than errno.
+ * @remark If size is 0 the node may have no bytes for the caller.
+ * @remark A size of 2^43 bytes or more may be refused, as if the memory
+ *         could not be allocated. (The exact limit depends on the build.)
  */
 APR_DECLARE(apr_memnode_t *) apr_allocator_alloc(apr_allocator_t *allocator,
                                                  apr_size_t size)
