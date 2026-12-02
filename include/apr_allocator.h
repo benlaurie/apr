@@ -50,6 +50,15 @@ typedef struct apr_memnode_t apr_memnode_t;
  *       for details.  
  *       The ref and first_avail fields will be properly restored by
  *       apr_allocator_free().
+ * @invariant A node is the first bytes of (index + 1) * BOUNDARY_SIZE bytes
+ *            (see apr_pools.c), and endp points just past them.
+ * @invariant No byte of a node is in another node. A node is in one free
+ *            list of one allocator, or in one pool's ring, or held by
+ *            whatever it was allocated for and has not yet given back.
+ * @invariant In a pool, the bytes from the header to first_avail are blocks
+ *            that have been allocated, and the pool itself if it is in this
+ *            node; those from first_avail to endp are free. first_avail is
+ *            a multiple of 8.
  */
 struct apr_memnode_t {
     apr_memnode_t *next;            /**< next memnode */
